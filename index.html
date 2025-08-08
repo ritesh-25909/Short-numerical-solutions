@@ -1,0 +1,514 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fluid Mechanics Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script src="https://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298, #000);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #particles-js {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 90%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            font-size: 2rem;
+            color: #00ffcc;
+            text-shadow: 0 0 10px #00ffcc;
+            margin-bottom: 30px;
+            animation: fadeIn 1s ease-in;
+        }
+
+        .question-card {
+            background: linear-gradient(45deg, #2a5298, #1e3c72);
+            border: 2px solid #00ffcc;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+            animation: slideIn 0.8s ease-out;
+            position: relative;
+        }
+
+        .question-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ffcc;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .question-card p {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #e0e0e0;
+        }
+
+        .answer-toggle {
+            background: #00ffcc;
+            color: #1e3c72;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .answer-toggle:hover {
+            background: #00ccaa;
+        }
+
+        .answer {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .answer.show {
+            display: block;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                max-width: 700px;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .question-card h3 {
+                font-size: 1.4rem;
+            }
+
+            .question-card p {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    <div class="container">
+        <h1>Fluid Mechanics Numerical Quiz</h1>
+        
+        <!-- Easy Questions -->
+        <div class="question-card">
+            <h3>1. Pressure on a Surface (Easy)</h3>
+            <p>A force of 200 N is applied on a surface of area 0.04 m². Calculate the pressure exerted.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer1')">Show Answer</button>
+            <div id="answer1" class="answer">
+                <p>Formula: \( P = \frac{F}{A} \)</p>
+                <p>Given: \( F = 200 \, \text{N}, A = 0.04 \, \text{m}^2 \)</p>
+                <p>Substitute: \( P = \frac{200}{0.04} = 5000 \, \text{N/m}^2 \)</p>
+                <p><strong>Answer:</strong> 5000 Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>2. Pressure Due to Liquid Column (Easy)</h3>
+            <p>Calculate the pressure exerted by a 2 m high water column (density = 1000 kg/m³, g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer2')">Show Answer</button>
+            <div id="answer2" class="answer">
+                <p>Formula: \( P = h \rho g \)</p>
+                <p>Given: \( h = 2 \, \text{m}, \rho = 1000 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( P = 2 \times 1000 \times 9.8 = 19600 \, \text{N/m}^2 \)</p>
+                <p><strong>Answer:</strong> 19600 Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>3. Pascal’s Law - Hydraulic Lift (Easy)</h3>
+            <p>A hydraulic lift has an input piston area of 0.01 m² and an output piston area of 0.5 m². If a force of 50 N is applied to the input piston, find the force on the output piston.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer3')">Show Answer</button>
+            <div id="answer3" class="answer">
+                <p>Formula: \( F_2 = F_1 \left( \frac{A_2}{A_1} \right) \)</p>
+                <p>Given: \( F_1 = 50 \, \text{N}, A_1 = 0.01 \, \text{m}^2, A_2 = 0.5 \, \text{m}^2 \)</p>
+                <p>Substitute: \( F_2 = 50 \times \frac{0.5}{0.01} = 2500 \, \text{N} \)</p>
+                <p><strong>Answer:</strong> 2500 N</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>4. Surface Tension Force (Easy)</h3>
+            <p>Calculate the force due to surface tension on a diametrical line of length 0.1 m on the surface of water (surface tension = 0.072 N/m).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer4')">Show Answer</button>
+            <div id="answer4" class="answer">
+                <p>Formula: \( T = \frac{F}{L} \implies F = T \cdot L \)</p>
+                <p>Given: \( T = 0.072 \, \text{N/m}, L = 0.1 \, \text{m} \)</p>
+                <p>Substitute: \( F = 0.072 \times 0.1 = 0.0072 \, \text{N} \)</p>
+                <p><strong>Answer:</strong> 0.0072 N</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>5. Equation of Continuity (Easy)</h3>
+            <p>Water flows through a pipe of cross-sectional area 0.02 m² at a speed of 1 m/s. If the pipe narrows to 0.01 m², calculate the speed of water.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer5')">Show Answer</button>
+            <div id="answer5" class="answer">
+                <p>Formula: \( A_1 v_1 = A_2 v_2 \)</p>
+                <p>Given: \( A_1 = 0.02 \, \text{m}^2, v_1 = 1 \, \text{m/s}, A_2 = 0.01 \, \text{m}^2 \)</p>
+                <p>Substitute: \( v_2 = \frac{A_1 v_1}{A_2} = \frac{0.02 \times 1}{0.01} = 2 \, \text{m/s} \)</p>
+                <p><strong>Answer:</strong> 2 m/s</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <!-- Medium Questions -->
+        <div class="question-card">
+            <h3>6. Absolute Pressure in Ocean (Medium)</h3>
+            <p>Find the absolute pressure 150 m below the ocean surface if the atmospheric pressure is 1.013 × 10⁵ Pa (density of seawater = 1060 kg/m³, g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer6')">Show Answer</button>
+            <div id="answer6" class="answer">
+                <p>Formula: \( P = P_0 + h \rho g \)</p>
+                <p>Given: \( P_0 = 1.013 \times 10^5 \, \text{Pa}, h = 150 \, \text{m}, \rho = 1060 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( P = 1.013 \times 10^5 + 150 \times 1060 \times 9.8 \)</p>
+                <p>\( P = 1.013 \times 10^5 + 1.5579 \times 10^6 = 1.65919 \times 10^6 \, \text{Pa} \)</p>
+                <p><strong>Answer:</strong> 1.659 × 10⁶ Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>7. Gauge Pressure in a Submarine (Medium)</h3>
+            <p>Calculate the gauge pressure on a submarine 50 m below the sea surface (density of seawater = 1060 kg/m³, g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer7')">Show Answer</button>
+            <div id="answer7" class="answer">
+                <p>Formula: \( P - P_0 = h \rho g \)</p>
+                <p>Given: \( h = 50 \, \text{m}, \rho = 1060 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( P - P_0 = 50 \times 1060 \times 9.8 = 519400 \, \text{Pa} \)</p>
+                <p><strong>Answer:</strong> 5.194 × 10⁵ Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>8. Hydraulic Brake System (Medium)</h3>
+            <p>A hydraulic brake system has a master cylinder piston of radius 0.4 cm and a slave cylinder piston of radius 2 cm. If a force of 80 N is applied to the master cylinder, find the force on the slave cylinder.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer8')">Show Answer</button>
+            <div id="answer8" class="answer">
+                <p>Formula: \( F_2 = F_1 \left( \frac{A_2}{A_1} \right), A = \pi r^2 \)</p>
+                <p>Given: \( F_1 = 80 \, \text{N}, r_1 = 0.004 \, \text{m}, r_2 = 0.02 \, \text{m} \)</p>
+                <p>Calculate areas: \( A_1 = \pi (0.004)^2 = 5.026 \times 10^{-5} \, \text{m}^2, A_2 = \pi (0.02)^2 = 1.256 \times 10^{-3} \, \text{m}^2 \)</p>
+                <p>Substitute: \( F_2 = 80 \times \frac{1.256 \times 10^{-3}}{5.026 \times 10^{-5}} = 2000 \, \text{N} \)</p>
+                <p><strong>Answer:</strong> 2000 N</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>9. Surface Energy of Soap Bubble (Medium)</h3>
+            <p>Calculate the work done to form a soap bubble of radius 2 cm from a soap solution with surface tension 0.025 N/m.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer9')">Show Answer</button>
+            <div id="answer9" class="answer">
+                <p>Formula: \( dW = T \cdot dA, dA = 8 \pi r^2 \) (for two surfaces)</p>
+                <p>Given: \( T = 0.025 \, \text{N/m}, r = 0.02 \, \text{m} \)</p>
+                <p>Calculate: \( dA = 8 \pi (0.02)^2 = 0.01005 \, \text{m}^2 \)</p>
+                <p>Substitute: \( dW = 0.025 \times 0.01005 = 2.513 \times 10^{-4} \, \text{J} \)</p>
+                <p><strong>Answer:</strong> 2.513 × 10⁻⁴ J</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>10. Excess Pressure in Water Drop (Medium)</h3>
+            <p>Find the excess pressure inside a water drop of radius 0.5 mm (surface tension = 0.072 N/m).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer10')">Show Answer</button>
+            <div id="answer10" class="answer">
+                <p>Formula: \( P_1 - P_0 = \frac{2T}{r} \)</p>
+                <p>Given: \( T = 0.072 \, \text{N/m}, r = 0.5 \times 10^{-3} \, \text{m} \)</p>
+                <p>Substitute: \( P_1 - P_0 = \frac{2 \times 0.072}{0.5 \times 10^{-3}} = 288 \, \text{N/m}^2 \)</p>
+                <p><strong>Answer:</strong> 288 Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>11. Capillary Rise in Glass Tube (Medium)</h3>
+            <p>A glass capillary tube of radius 0.2 mm is immersed in water (surface tension = 0.072 N/m, density = 1000 kg/m³, angle of contact = 0°, g = 9.8 m/s²). Calculate the height of water rise.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer11')">Show Answer</button>
+            <div id="answer11" class="answer">
+                <p>Formula: \( h = \frac{2T \cos \theta}{r \rho g} \)</p>
+                <p>Given: \( T = 0.072 \, \text{N/m}, \theta = 0^\circ, r = 0.2 \times 10^{-3} \, \text{m}, \rho = 1000 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( h = \frac{2 \times 0.072 \times \cos 0}{0.2 \times 10^{-3} \times 1000 \times 9.8} = 0.07347 \, \text{m} \)</p>
+                <p><strong>Answer:</strong> 0.0735 m</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>12. Viscous Force on Rain Drop (Medium)</h3>
+            <p>A rain drop of radius 0.3 mm falls through air with a velocity of 1.5 m/s. Calculate the viscous force (coefficient of viscosity of air = 1.8 × 10⁻⁵ Ns/m²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer12')">Show Answer</button>
+            <div id="answer12" class="answer">
+                <p>Formula: \( F_v = 6 \pi \eta r v \)</p>
+                <p>Given: \( \eta = 1.8 \times 10^{-5} \, \text{Ns/m}^2, r = 0.3 \times 10^{-3} \, \text{m}, v = 1.5 \, \text{m/s} \)</p>
+                <p>Substitute: \( F_v = 6 \times 3.1416 \times 1.8 \times 10^{-5} \times 0.3 \times 10^{-3} \times 1.5 = 1.527 \times 10^{-7} \, \text{N} \)</p>
+                <p><strong>Answer:</strong> 1.527 × 10⁻⁷ N</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>13. Terminal Velocity of Air Bubble (Medium)</h3>
+            <p>An air bubble of radius 0.5 mm rises in a liquid of viscosity 0.1 Ns/m² and density 900 kg/m³. Density of air is 1.29 kg/m³. Calculate the terminal velocity (g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer13')">Show Answer</button>
+            <div id="answer13" class="answer">
+                <p>Formula: \( v = \frac{2 r^2 (\rho - \sigma) g}{9 \eta} \)</p>
+                <p>Given: \( r = 0.5 \times 10^{-3} \, \text{m}, \rho = 1.29 \, \text{kg/m}^3, \sigma = 900 \, \text{kg/m}^3, \eta = 0.1 \, \text{Ns/m}^2, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( v = \frac{2 \times (0.5 \times 10^{-3})^2 \times (1.29 - 900) \times 9.8}{9 \times 0.1} = -0.00547 \, \text{m/s} \)</p>
+                <p><strong>Answer:</strong> -0.00547 m/s (negative indicates upward motion)</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>14. Bernoulli’s Equation - Pressure Difference (Medium)</h3>
+            <p>Water flows through a horizontal pipe with a speed of 2 m/s at point A (cross-sectional area 0.02 m²) and 4 m/s at point B (cross-sectional area 0.01 m²). Calculate the pressure difference (density = 1000 kg/m³).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer14')">Show Answer</button>
+            <div id="answer14" class="answer">
+                <p>Formula: \( P_1 - P_2 = \frac{1}{2} \rho (v_2^2 - v_1^2) \) (since \( h_1 = h_2 \))</p>
+                <p>Given: \( \rho = 1000 \, \text{kg/m}^3, v_1 = 2 \, \text{m/s}, v_2 = 4 \, \text{m/s} \)</p>
+                <p>Substitute: \( P_1 - P_2 = \frac{1}{2} \times 1000 \times (4^2 - 2^2) = 500 \times (16 - 4) = 6000 \, \text{Pa} \)</p>
+                <p><strong>Answer:</strong> 6000 Pa</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>15. Speed of Efflux (Medium)</h3>
+            <p>Water flows out of an orifice 10 m below the surface of a tank. Calculate the speed of efflux (g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer15')">Show Answer</button>
+            <div id="answer15" class="answer">
+                <p>Formula: \( v = \sqrt{2 g h} \)</p>
+                <p>Given: \( h = 10 \, \text{m}, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( v = \sqrt{2 \times 9.8 \times 10} = \sqrt{196} = 14 \, \text{m/s} \)</p>
+                <p><strong>Answer:</strong> 14 m/s</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <!-- Hard Questions -->
+        <div class="question-card">
+            <h3>16. Capillary Fall in Mercury (Hard)</h3>
+            <p>A capillary tube of radius 0.3 mm is immersed in mercury (surface tension = 0.465 N/m, density = 13.6 × 10³ kg/m³, angle of contact = 140°, g = 9.8 m/s²). Calculate the depression of mercury level.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer16')">Show Answer</button>
+            <div id="answer16" class="answer">
+                <p>Formula: \( h = \frac{2T \cos \theta}{r \rho g} \)</p>
+                <p>Given: \( T = 0.465 \, \text{N/m}, \theta = 140^\circ, r = 0.3 \times 10^{-3} \, \text{m}, \rho = 13.6 \times 10^3 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Substitute: \( h = \frac{2 \times 0.465 \times \cos 140}{0.3 \times 10^{-3} \times 13.6 \times 10^3 \times 9.8} \)</p>
+                <p>\( \cos 140 = -0.766, h = \frac{2 \times 0.465 \times (-0.766)}{0.3 \times 10^{-3} \times 13.6 \times 10^3 \times 9.8} = -0.0178 \, \text{m} \)</p>
+                <p><strong>Answer:</strong> -0.0178 m (depression)</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>17. Work Done in Splitting Mercury Drop (Hard)</h3>
+            <p>A mercury drop of radius 2 mm is split into 8 identical droplets. Calculate the work done (surface tension = 0.4355 N/m).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer17')">Show Answer</button>
+            <div id="answer17" class="answer">
+                <p>Formula: Work done = \( T \Delta A \), where \( \Delta A = A_{\text{final}} - A_{\text{initial}} \)</p>
+                <p>Given: \( T = 0.4355 \, \text{N/m}, r = 2 \times 10^{-3} \, \text{m}, n = 8 \)</p>
+                <p>Volume conservation: \( \frac{4}{3} \pi r^3 = 8 \times \frac{4}{3} \pi r_1^3 \implies r_1 = \frac{r}{8^{1/3}} = \frac{2 \times 10^{-3}}{2} = 1 \times 10^{-3} \, \text{m} \)</p>
+                <p>Initial area: \( A_i = 4 \pi r^2 = 4 \pi (2 \times 10^{-3})^2 = 5.026 \times 10^{-5} \, \text{m}^2 \)</p>
+                <p>Final area: \( A_f = 8 \times 4 \pi (1 \times 10^{-3})^2 = 8 \times 4 \pi \times 10^{-6} = 1.005 \times 10^{-4} \, \text{m}^2 \)</p>
+                <p>\( \Delta A = 1.005 \times 10^{-4} - 5.026 \times 10^{-5} = 5.026 \times 10^{-5} \, \text{m}^2 \)</p>
+                <p>Work done: \( W = T \Delta A = 0.4355 \times 5.026 \times 10^{-5} = 2.189 \times 10^{-5} \, \text{J} \)</p>
+                <p><strong>Answer:</strong> 2.189 × 10⁻⁵ J</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>18. Venturi Tube Pressure Difference (Hard)</h3>
+            <p>A Venturi tube has a wide section of area 5 cm² and a constriction of area 2 cm². Water (density = 1000 kg/m³) flows with a speed of 1 m/s in the wide section. If the height difference in a manometer is 5 cm, calculate the speed in the constriction (g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer18')">Show Answer</button>
+            <div id="answer18" class="answer">
+                <p>Formula: \( P_1 - P_2 = \rho g h, P_1 - P_2 = \frac{1}{2} \rho (v_2^2 - v_1^2), A_1 v_1 = A_2 v_2 \)</p>
+                <p>Given: \( A_1 = 5 \times 10^{-4} \, \text{m}^2, A_2 = 2 \times 10^{-4} \, \text{m}^2, v_1 = 1 \, \text{m/s}, h = 0.05 \, \text{m}, \rho = 1000 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Pressure difference: \( P_1 - P_2 = \rho g h = 1000 \times 9.8 \times 0.05 = 490 \, \text{Pa} \)</p>
+                <p>Bernoulli: \( 490 = \frac{1}{2} \times 1000 \times (v_2^2 - 1^2) \implies v_2^2 - 1 = 0.98 \implies v_2^2 = 1.98 \)</p>
+                <p>\( v_2 = \sqrt{1.98} = 1.407 \, \text{m/s} \)</p>
+                <p><strong>Answer:</strong> 1.41 m/s</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>19. Coefficient of Viscosity (Hard)</h3>
+            <p>A metal plate of area 0.01 m² moves with a velocity of 0.03 m/s on an oil layer 2 mm thick. If a force of 1.5 N is required, calculate the coefficient of viscosity of the oil.</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer19')">Show Answer</button>
+            <div id="answer19" class="answer">
+                <p>Formula: \( f = \eta A \frac{dv}{dx} \)</p>
+                <p>Given: \( f = 1.5 \, \text{N}, A = 0.01 \, \text{m}^2, v = 0.03 \, \text{m/s}, dx = 2 \times 10^{-3} \, \text{m} \)</p>
+                <p>Velocity gradient: \( \frac{dv}{dx} = \frac{0.03}{2 \times 10^{-3}} = 15 \, \text{s}^{-1} \)</p>
+                <p>Substitute: \( 1.5 = \eta \times 0.01 \times 15 \implies \eta = \frac{1.5}{0.01 \times 15} = 10 \, \text{Ns/m}^2 \)</p>
+                <p><strong>Answer:</strong> 10 Ns/m²</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+
+        <div class="question-card">
+            <h3>20. Combined Bernoulli and Continuity (Hard)</h3>
+            <p>Water flows through a pipe with a wide section (area 0.03 m², speed 1.5 m/s) at height 2 m, and a narrow section (area 0.015 m²) at height 1 m. Calculate the pressure difference (density = 1000 kg/m³, g = 9.8 m/s²).</p>
+            <button class="answer-toggle" onclick="toggleAnswer('answer20')">Show Answer</button>
+            <div id="answer20" class="answer">
+                <p>Formula: \( P_1 + \rho g h_1 + \frac{1}{2} \rho v_1^2 = P_2 + \rho g h_2 + \frac{1}{2} \rho v_2^2, A_1 v_1 = A_2 v_2 \)</p>
+                <p>Given: \( A_1 = 0.03 \, \text{m}^2, v_1 = 1.5 \, \text{m/s}, A_2 = 0.015 \, \text{m}^2, h_1 = 2 \, \text{m}, h_2 = 1 \, \text{m}, \rho = 1000 \, \text{kg/m}^3, g = 9.8 \, \text{m/s}^2 \)</p>
+                <p>Continuity: \( v_2 = \frac{A_1 v_1}{A_2} = \frac{0.03 \times 1.5}{0.015} = 3 \, \text{m/s} \)</p>
+                <p>Bernoulli: \( P_1 - P_2 = \rho g (h_2 - h_1) + \frac{1}{2} \rho (v_2^2 - v_1^2) \)</p>
+                <p>\( P_1 - P_2 = 1000 \times 9.8 \times (1 - 2) + \frac{1}{2} \times 1000 \times (3^2 - 1.5^2) \)</p>
+                <p>\( P_1 - P_2 = -9800 + 500 \times (9 - 2.25) = -9800 + 3375 = -6425 \, \text{Pa} \)</p>
+                <p><strong>Answer:</strong> -6425 Pa (negative indicates higher pressure at B)</p>
+            </div>
+            <div class="watermark">Ritesh_notes</div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize particles.js
+        particlesJS('particles-js', {
+            particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                color: { value: '#00ffcc' },
+                shape: { type: 'circle' },
+                opacity: { value: 0.5, random: true },
+                size: { value: 3, random: true },
+                line_linked: { enable: false },
+                move: { enable: true, speed: 1, direction: 'none', random: true }
+            },
+            interactivity: {
+                detect_on: 'canvas',
+                events: { onhover: { enable: true, mode: 'repulse' }, onclick: { enable: true, mode: 'push' } },
+                modes: { repulse: { distance: 100 }, push: { particles_nb: 4 } }
+            },
+            retina_detect: true
+        });
+
+        // Toggle answer visibility
+        function toggleAnswer(id) {
+            const answer = document.getElementById(id);
+            answer.classList.toggle('show');
+        }
+
+        // Smooth scroll animation for cards
+        const cards = document.querySelectorAll('.question-card');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = 1;
+                    entry.target.style.transform = 'translateX(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        cards.forEach(card => {
+            card.style.opacity = 0;
+            card.style.transform = 'translateX(-50px)';
+            observer.observe(card);
+        });
+
+        // MathJax configuration
+        MathJax.Hub.Config({
+            tex2jax: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            }
+        });
+    </script>
+</body>
+</html>
